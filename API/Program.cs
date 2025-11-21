@@ -1,25 +1,62 @@
+using StackExchange.Profiling;
+using Asp.Versioning;
+using PopsicleFactoryAPI.Application.Services;
+using PopsicleFactoryAPI.Application.Factories;
+using PopsicleFactoryAPI.Domain.Repository;
+using PopsicleFactoryAPI.Persistence.EF;
+using PopsicleFactoryAPI.API.Constants;
+using PopsicleFactoryAPI.API.Middleware;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+var defaultAPIVersion = new ApiVersion(ApiConstants.ApiVersioning.DefaultMajor, ApiConstants.ApiVersioning.DefaultMinor);
 
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddCors(o => o.AddPolicy(ApiConstants.Cors.AllowEverythingPolicy, p => p
+    .AllowAnyOrigin()
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+
+builder.Services.AddDbContext<PopsicleFactoryDbContext>();
+
+builder.Services.AddMiniProfiler(options =>
+{
+    options.RouteBasePath = ApiConstants.Profiler.RouteBasePath;
+}).AddEntityFramework();
+
+builder.Services.AddScoped<IPopsicleRepository, PopsicleRepository>();
+builder.Services.AddScoped<IPopsicleFactory, PopsicleFactory>();
+builder.Services.AddScoped<IPopsicleAppService, PopsicleAppService>();
+
+builder.Services.AddApiVersioning(options =>
+{
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.DefaultApiVersion = defaultAPIVersion;
+});
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<PopsicleFactoryDbContext>();
+    db.Database.EnsureDeleted();
+    db.Database.EnsureCreated();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+app.UseRouting();
+
+app.UseMiddleware<ErrorHandlingMiddleware>();
+
+app.UseMiniProfiler();
 app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
+app.UseCors(ApiConstants.Cors.AllowEverythingPolicy);
 app.MapControllers();
-
 app.Run();
