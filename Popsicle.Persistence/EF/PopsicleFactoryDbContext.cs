@@ -48,8 +48,6 @@ public class PopsicleFactoryDbContext : DbContext
             b.HasIndex(p => p.Flavor);
             b.HasIndex(p => new { p.Type, p.Name, p.Flavor });
 
-            b.HasQueryFilter(p => !p.IsDeleted);
-
             //test data
             b.HasData(
                 new Popsicle(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), "classic", "Classic Cherry", "Cherry", 80, false, price: 1.95f),

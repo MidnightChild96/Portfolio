@@ -11,12 +11,23 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
 
     public async Task<Popsicle?> GetByIdAsync(Guid id, bool showDeleted = false, CancellationToken ct = default)
     {
-        return await _db.Popsicles.FirstOrDefaultAsync(pops => pops.Id == id && (showDeleted ? true : pops.IsDeleted == false), ct);
+        var query = _db.Popsicles.AsQueryable();
+
+        if (!showDeleted)
+            query = query.Where(pops => !pops.IsDeleted);
+
+        var test = query.ToList();
+        return await query.FirstOrDefaultAsync(pops => pops.Id == id, ct);
     }
 
     public async Task<Popsicle?> GetByTypeAsync(string type, bool showDeleted = false, CancellationToken ct = default)
     {
-        return await _db.Popsicles.FirstOrDefaultAsync(pops => pops.Type == type && (showDeleted ? true : pops.IsDeleted == false), ct);
+        var query = _db.Popsicles.AsQueryable();
+
+        if (!showDeleted)
+            query = query.Where(pops => !pops.IsDeleted);
+
+        return await query.FirstOrDefaultAsync(pops => pops.Type.Equals(type, StringComparison.InvariantCultureIgnoreCase), ct);
     }
 
     public async Task<IList<Popsicle>> SearchAsync(
@@ -89,7 +100,7 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
 
     public async Task<Popsicle?> ReplaceAsync(Guid id, Popsicle replacement, CancellationToken ct = default)
     {
-        var popsicle = await _db.Popsicles.FirstOrDefaultAsync(p => p.Id == id, ct);
+        var popsicle = await _db.Popsicles.FirstOrDefaultAsync(pops => pops.Id == id, ct);
 
         if (popsicle == null) return null;
 
