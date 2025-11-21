@@ -17,7 +17,7 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
             query = query.Where(pops => !pops.IsDeleted);
 
         var test = query.ToList();
-        return await query.FirstOrDefaultAsync(pops => pops.Id == id, ct);
+        return await query.FirstOrDefaultAsync(pops => pops.Id.Equals(id), ct);
     }
 
     public async Task<Popsicle?> GetByTypeAsync(string type, bool showDeleted = false, CancellationToken ct = default)
