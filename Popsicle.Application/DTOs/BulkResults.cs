@@ -8,11 +8,11 @@ namespace PopsicleFactoryAPI.Application.DTOs
         int PageSize,
         int TotalCount,
         int TotalPages);
-    public record BulkCreateResult(
-        IList<PopsicleViewModel> Created);
+    public record BulkCreateResult<T>(
+        IList<T> Created);
 
-    public record BulkUpdateResult(
-        IList<PopsicleViewModel> Updated,
+    public record BulkUpdateResult<T>(
+        IList<T> Updated,
         IList<Guid> NotFoundIds);
 
     public record BulkDeleteResult(

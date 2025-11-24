@@ -27,5 +27,6 @@ public static class ApplicationConstants
         public const string CaloriesPositive = "Calories must be positive.";
         public const string PriceNonNegative = "Price must be non-negative.";
         public const string NameRequired = "Name required";
+        public const string NegativeQuantity = "Quantity cannot be negative.";
     }
 }

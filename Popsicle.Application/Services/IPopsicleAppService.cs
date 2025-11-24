@@ -7,12 +7,11 @@ namespace PopsicleFactoryAPI.Application.Services;
 public interface IPopsicleAppService
 {
     Task<PopsicleViewModel?> GetByIdAsync(Guid id, bool showDeleted, CancellationToken ct = default);
-    Task<PopsicleViewModel?> GetByTypeAsync(string type, bool showDeleted, CancellationToken ct = default);
     Task<IList<PopsicleViewModel>> SearchAsync(
         string? typeContains, string? flavorContains, bool? isSeasonal, bool showDeleted, CancellationToken ct = default);
 
     Task<(IList<PopsicleViewModel> Items, int TotalCount)> SearchPagedAsync(
-        PopsicleFilter filter, int pageNumber, int pageSize, bool showDeleted,CancellationToken ct = default);
+        PopsicleFilter filter, int pageNumber, int pageSize, CancellationToken ct = default);
 
     Task<PopsicleViewModel> CreateAsync(CreatePopsicleRequest request, CancellationToken ct = default);
     Task<PopsicleViewModel?> ReplaceAsync(Guid id, ReplacePopsicleRequest request, CancellationToken ct = default);

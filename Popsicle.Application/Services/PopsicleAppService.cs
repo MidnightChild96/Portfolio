@@ -8,7 +8,7 @@ using PopsicleFactoryAPI.Domain.Models;
 
 namespace PopsicleFactoryAPI.Application.Services;
 
-public sealed class PopsicleAppService(IPopsicleRepository repo, IPopsicleFactory factory) : IPopsicleAppService
+public class PopsicleAppService(IPopsicleRepository repo, IPopsicleFactory factory) : IPopsicleAppService
 {
     private readonly IPopsicleRepository _repo = repo;
     private readonly IPopsicleFactory _factory = factory;
@@ -18,13 +18,6 @@ public sealed class PopsicleAppService(IPopsicleRepository repo, IPopsicleFactor
         var popsicle = await _repo.GetByIdAsync(id, showDeleted, ct);
 
         return popsicle != null ? PopsicleMapper.ToViewModel(popsicle) : null; 
-    }
-
-    public async Task<PopsicleViewModel?> GetByTypeAsync(string type, bool showDeleted = false, CancellationToken ct = default)
-    {
-        var popsicle = await _repo.GetByTypeAsync(type, showDeleted, ct);
-
-        return popsicle != null ? PopsicleMapper.ToViewModel(popsicle) : null;
     }
 
     public async Task<IList<PopsicleViewModel>> SearchAsync(
@@ -40,17 +33,26 @@ public sealed class PopsicleAppService(IPopsicleRepository repo, IPopsicleFactor
         PopsicleFilter filter, 
         int pageNumber, 
         int pageSize, 
-        bool showDeleted = false,
         CancellationToken ct = default)
     {
-        var (items, total) = await _repo.SearchPagedAsync(filter, pageNumber, pageSize, showDeleted, ct);
+        var (items, total) = await _repo.SearchPagedAsync(filter, pageNumber, pageSize, ct);
 
         return (PopsicleMapper.ToViewModels(items), total);
     }
 
     public async Task<PopsicleViewModel> CreateAsync(CreatePopsicleRequest request, CancellationToken ct = default)
     {
-        var createdPopsicle = _factory.Create(request.Type, request.Name, request.Flavor, request.Calories, request.IsSeasonal, request.Price);
+        var popsicleVM = new PopsicleViewModel(
+            Guid.NewGuid(),
+            request.Type.Trim(),
+            request.Name.Trim(),
+            request.Flavor.Trim(),
+            request.Calories,
+            request.Quantity,
+            request.IsSeasonal,
+            request.Price);
+
+        var createdPopsicle = _factory.Create(popsicleVM);
         var addedPopsicle = await _repo.AddAsync(createdPopsicle, ct);
 
         return PopsicleMapper.ToViewModel(addedPopsicle);
@@ -63,9 +65,11 @@ public sealed class PopsicleAppService(IPopsicleRepository repo, IPopsicleFactor
             pops.Replace(request.Type.Trim(),
                       request.Name.Trim(),
                       request.Flavor.Trim(),
-                      request.Calories,
+                      request.Calories,           
                       request.IsSeasonal,
-                      request.Price);
+                      request.Price,
+                      request.CreatedDate,
+                      request.Quantity);
         }, ct);
 
         return updated == null ? null : PopsicleMapper.ToViewModel(updated);
@@ -80,7 +84,8 @@ public sealed class PopsicleAppService(IPopsicleRepository repo, IPopsicleFactor
                      request.Flavor?.Trim(),
                      request.Calories,
                      request.IsSeasonal,
-                     request.Price);
+                     request.Price,
+                     request.Quantity);
         }, ct);
 
         return updated is null ? null : PopsicleMapper.ToViewModel(updated);
@@ -97,9 +102,22 @@ public sealed class PopsicleAppService(IPopsicleRepository repo, IPopsicleFactor
 
     public async Task<IList<PopsicleViewModel>> BulkCreateAsync(BulkCreatePopsiclesRequest request, CancellationToken ct = default)
     {
-        var popsicles = request.Items.Select(
-            req => _factory.Create(req.Type, req.Name, req.Flavor, req.Calories, req.IsSeasonal, req.Price)).ToList();
+        var popsicleVMList = new List<PopsicleViewModel>();
+        foreach(var req in request.Items)
+        {
+            var popsicleVM = new PopsicleViewModel(
+                Guid.NewGuid(),
+                req.Type.Trim(),
+                req.Name.Trim(),
+                req.Flavor.Trim(),
+                req.Calories,
+                req.Quantity,
+                req.IsSeasonal,
+                req.Price);
+            popsicleVMList.Add(popsicleVM);
+        }
 
+        var popsicles = popsicleVMList.Select(vm => _factory.Create(vm)).ToList();
         var created = await _repo.BulkAddAsync(popsicles, ct);
         return PopsicleMapper.ToViewModels(created);
     }
@@ -111,16 +129,18 @@ public sealed class PopsicleAppService(IPopsicleRepository repo, IPopsicleFactor
         CancellationToken ct = default)
     {
         var updates = request.Items
-            .GroupBy(i => i.Id)
-            .Select(g => g.First())
-            .Select(i => (i.Id, Mutator: new Action<Popsicle>(pops =>
+            .GroupBy(updated => updated.Id)
+            .Select(updated => updated.First())
+            .Select(updated => (updated.Id, Mutator: new Action<Popsicle>(entity =>
             {
-                pops.Update(i.Type?.Trim(),
-                         i.Name?.Trim(),
-                         i.Flavor?.Trim(),
-                         i.Calories,
-                         i.IsSeasonal,
-                         i.Price);
+                entity.Update(
+                    type: updated.Type?.Trim(),
+                    name: updated.Name?.Trim(),
+                    flavor: updated.Flavor?.Trim(),
+                    calories: updated.Calories,
+                    isSeasonal: updated.IsSeasonal,
+                    price: updated.Price,
+                    quantity: updated.Quantity);
             })));
 
         var (updated, notFound) = await _repo.BulkUpdateAsync(updates, ct);

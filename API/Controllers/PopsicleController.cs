@@ -14,11 +14,9 @@ namespace PopsicleFactoryAPI.API.Controllers
     [Route(ApiConstants.ApiVersioning.APIRoute)]
     [ApiController]
     [ApiVersion("1.0")]
-    public class PopsicleController : ControllerBase
+    public class PopsicleController(IPopsicleAppService service) : ControllerBase
     {
-        private readonly IPopsicleAppService _service;
-
-        public PopsicleController(IPopsicleAppService service) => _service = service;
+        private readonly IPopsicleAppService _service = service;
 
         [HttpGet("{id:guid}")]
         [ProducesResponseType(typeof(PopsicleViewModel), StatusCodes.Status200OK)]
@@ -29,23 +27,6 @@ namespace PopsicleFactoryAPI.API.Controllers
             {
                 var popsicleVM = await _service.GetByIdAsync(id, showDeleted, ct);
                 return popsicleVM == null ? throw new EntityNotFoundException(ApiConstants.Entities.Popsicle, id) : Ok(popsicleVM);
-            }
-        }
-
-        [HttpGet("by-type/{type}")]
-        [ProducesResponseType(typeof(PopsicleViewModel), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<ActionResult<PopsicleViewModel>> GetByType(string type, CancellationToken ct, bool showDeleted = false)
-        {
-            if (string.IsNullOrWhiteSpace(type))
-                throw new ValidationFailedException([ApiConstants.Messages.TypeRequired]);
-
-            using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.GetByType))
-            {
-                var popsicleVM = await _service.GetByTypeAsync(type, showDeleted, ct);
-                return popsicleVM == null ?
-                    throw new EntityNotFoundException(ApiConstants.Entities.Popsicle, Guid.Empty) 
-                    : (ActionResult<PopsicleViewModel>)Ok(popsicleVM);
             }
         }
 
@@ -96,7 +77,7 @@ namespace PopsicleFactoryAPI.API.Controllers
 
             using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.SearchPaged))
             {
-                var (items, total) = await _service.SearchPagedAsync(filter, pageNumber, pageSize, showDeleted, ct);
+                var (items, total) = await _service.SearchPagedAsync(filter, pageNumber, pageSize, ct);
                 var totalPages = total == 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize);
                 return Ok(new PaginatedResult<PopsicleViewModel>(items, pageNumber, pageSize, total, totalPages));
             }
@@ -106,25 +87,23 @@ namespace PopsicleFactoryAPI.API.Controllers
         [ProducesResponseType(typeof(PopsicleViewModel), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<PopsicleViewModel>> Create([FromBody] CreatePopsicleRequest req, CancellationToken ct)
-        {
-            if (!ModelState.IsValid)
-                throw new ValidationFailedException(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
-
+         { 
             try
             {
                 using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.Add))
                 {
-                    var popsicleVM = await _service.CreateAsync(req, ct);
+                    var popsicleVM = await _service.CreateAsync(req, ct);                   
+
                     return CreatedAtAction(nameof(GetById), new { id = popsicleVM.Id }, popsicleVM);
                 }
             }
-            catch (ValidationFailedException)
+            catch (ValidationFailedException ex)
             {
-                throw;
+                throw ex;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                throw;
+                throw ex;
             }
         }
 
@@ -133,13 +112,21 @@ namespace PopsicleFactoryAPI.API.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<PopsicleViewModel>> Replace(Guid id, [FromBody] ReplacePopsicleRequest req, CancellationToken ct)
         {
-            if (!ModelState.IsValid)
-                throw new ValidationFailedException(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
-
             using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.Replace))
             {
-                var popsicleVM = await _service.ReplaceAsync(id, req, ct);
-                return popsicleVM == null ? throw new EntityNotFoundException(ApiConstants.Entities.Popsicle, id) : Ok(popsicleVM);
+                try
+                {
+                    var popsicleVM = await _service.ReplaceAsync(id, req, ct);
+                    return popsicleVM == null ? throw new EntityNotFoundException(ApiConstants.Entities.Popsicle, id) : Ok(popsicleVM);
+                }
+                catch (ValidationFailedException ex)
+                {
+                    throw ex;
+                }
+                catch (Exception ex)
+                {
+                    throw ex;
+                }
             }
         }
 
@@ -150,8 +137,19 @@ namespace PopsicleFactoryAPI.API.Controllers
         {
             using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.Update))
             {
-                var popsicleVM = await _service.UpdateAsync(id, req, ct);
-                return popsicleVM == null ? throw new EntityNotFoundException(ApiConstants.Entities.Popsicle, id) : Ok(popsicleVM);
+                try
+                {
+                    var popsicleVM = await _service.UpdateAsync(id, req, ct);
+                    return popsicleVM == null ? throw new EntityNotFoundException(ApiConstants.Entities.Popsicle, id) : Ok(popsicleVM);
+                }
+                catch (ValidationFailedException ex)
+                {
+                    throw ex;
+                }
+                catch (Exception ex)
+                {
+                    throw ex;
+                }
             }
         }
 
@@ -162,16 +160,23 @@ namespace PopsicleFactoryAPI.API.Controllers
         {
             using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.Delete))
             {
-                var deleted = await _service.SoftDeleteAsync(id, ct);
-                if (!deleted) throw new EntityNotFoundException(ApiConstants.Entities.Popsicle, id);
-                return NoContent();
+                try
+                {
+                    var deleted = await _service.SoftDeleteAsync(id, ct);
+                    if (!deleted) throw new EntityNotFoundException(ApiConstants.Entities.Popsicle, id);
+                    return NoContent();
+                }
+                catch(Exception ex)
+                {
+                    throw ex;
+                }
             }
         }
 
         [HttpPost("BulkCreate")]
-        [ProducesResponseType(typeof(BulkCreateResult), StatusCodes.Status201Created)]
+        [ProducesResponseType(typeof(BulkCreateResult<PopsicleViewModel>), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<BulkCreateResult>> BulkCreate([FromBody] BulkCreatePopsiclesRequest req, CancellationToken ct)
+        public async Task<ActionResult<BulkCreateResult<PopsicleViewModel>>> BulkCreate([FromBody] BulkCreatePopsiclesRequest req, CancellationToken ct)
         {
             using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.BulkValidate))
             {
@@ -191,27 +196,41 @@ namespace PopsicleFactoryAPI.API.Controllers
                 }
             }
 
-            using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.BulkAdd))
+            try
             {
-                var created = await _service.BulkCreateAsync(req, ct);
-                var payload = new BulkCreateResult(created);
-                return StatusCode(StatusCodes.Status201Created, payload);
+                using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.BulkAdd))
+                {
+                    var created = await _service.BulkCreateAsync(req, ct);
+                    var payload = new BulkCreateResult<PopsicleViewModel>(created);
+                    return StatusCode(StatusCodes.Status201Created, payload);
+                }
+            }
+            catch (Exception)
+            {
+                throw;
             }
         }
 
         [HttpPatch("BulkUpdate")]
-        [ProducesResponseType(typeof(BulkUpdateResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(BulkUpdateResult<PopsicleViewModel>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<BulkUpdateResult>> BulkUpdate([FromBody] BulkUpdatePopsiclesRequest req, CancellationToken ct)
+        public async Task<ActionResult<BulkUpdateResult<PopsicleViewModel>>> BulkUpdate([FromBody] BulkUpdatePopsiclesRequest req, CancellationToken ct)
         {
             if (req.Items == null || req.Items.Count == 0)
                 throw new ValidationFailedException([ApiConstants.Messages.ItemsRequired]);
 
             using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.BulkUpdate))
             {
-                var (updated, notFound) = await _service.BulkUpdateAsync(req, ct);
-                var payload = new BulkUpdateResult(updated, notFound);
-                return Ok(payload);
+                try
+                {
+                    var (updated, notFound) = await _service.BulkUpdateAsync(req, ct);
+                    var payload = new BulkUpdateResult<PopsicleViewModel>(updated, notFound);
+                    return Ok(payload);
+                }
+                catch(Exception)
+                {
+                    throw;
+                }
             }
         }
 
@@ -220,16 +239,20 @@ namespace PopsicleFactoryAPI.API.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<BulkDeleteResult>> BulkDelete([FromBody] BulkDeletePopsiclesRequest req, CancellationToken ct)
         {
-            if (!ModelState.IsValid)
-                throw new ValidationFailedException(ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
-
             if (req.Ids == null || req.Ids.Count == 0)
                 throw new ValidationFailedException([ApiConstants.Messages.IdsRequired]);
 
             using (MiniProfiler.Current.Step(ApiConstants.Profiler.Steps.BulkDelete))
             {
-                var (deleted, notFound) = await _service.BulkSoftDeleteAsync(req, ct);
-                return Ok(new BulkDeleteResult(deleted, notFound));
+                try
+                {
+                    var (deleted, notFound) = await _service.BulkSoftDeleteAsync(req, ct);
+                    return Ok(new BulkDeleteResult(deleted, notFound));
+                }
+                catch(Exception)
+                {
+                    throw;
+                }
             }
         }
     }

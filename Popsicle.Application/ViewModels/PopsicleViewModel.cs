@@ -3,19 +3,20 @@ using PopsicleFactoryAPI.Domain.Models;
 
 namespace PopsicleFactoryAPI.Application.ViewModels;
 
-public sealed record PopsicleViewModel(
+public record PopsicleViewModel(
     Guid Id,
     string Type,
     string Name,
     string Flavor,
     int Calories,
+    int Quantity,
     bool IsSeasonal,
-    bool IsDeleted,
     float Price,
-    DateTime CreatedDate,
-    string DisplayName,
-    string CalorieCategory,
-    string SeasonalStatus)
+    bool IsDeleted = false,
+    DateTime? CreatedDate = null,
+    string? DisplayName = null,
+    string? CalorieCategory = null,
+    string? SeasonalStatus = null)
 {
     public static PopsicleViewModel FromEntity(Popsicle popsicle)
     {
@@ -38,9 +39,10 @@ public sealed record PopsicleViewModel(
             popsicle.Name,
             popsicle.Flavor,
             popsicle.Calories,
+            popsicle.Quantity,
             popsicle.IsSeasonal,
-            popsicle.IsDeleted,
             popsicle.Price,
+            popsicle.IsDeleted,
             popsicle.CreatedDate,
             displayName,
             calorieCategory,
@@ -48,5 +50,5 @@ public sealed record PopsicleViewModel(
     }
 
     public Popsicle ToEntity()
-        => new(Id, Type, Name, Flavor, Calories, IsSeasonal, IsDeleted, Price);
+        => new(Id, Type, Name, Flavor, Calories, Quantity, IsSeasonal, IsDeleted, Price);
 }

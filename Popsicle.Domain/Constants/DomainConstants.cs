@@ -14,5 +14,10 @@ public static class DomainConstants
         public const string MinCaloriesNegative = "MinCalories cannot be negative.";
         public const string MaxCaloriesNegative = "MaxCalories cannot be negative.";
         public const string MinGreaterThanMax = "MinCalories cannot be greater than MaxCalories.";
+        public const string NegativeQuantity = "Quantity cannot be negative.";
+        public const string PositiveCalories = "Calories must be positive.";
+        public const string PositivePrice = "Price must be positive.";
+        public const string PositiveQuantity = "Quantity must be positive.";
+
     }
 }

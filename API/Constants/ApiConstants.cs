@@ -96,5 +96,6 @@ public static class ApiConstants
         public const string ItemsRequired = "Items are required.";
         public const string IdsRequired = "Ids are required.";
         public const string InvalidItemIndexesTemplate = "Invalid items at indexes: {0}";
+        public const string Invalid = "Invalid Object";
     }
 }

@@ -10,6 +10,7 @@ public class PopsicleFilter
     public bool? IsSeasonal { get; init; }
     public int? MinCalories { get; init; }
     public int? MaxCalories { get; init; }
+    public int? Quantity { get; init; }
     public bool IncludeDeleted { get; init; }
 
     public bool IsEmpty =>
@@ -17,26 +18,29 @@ public class PopsicleFilter
         FlavorContains == null &&
         IsSeasonal == null &&
         MinCalories == null &&
-        MaxCalories == null;
+        MaxCalories == null &&
+        Quantity == null;
 
     public IEnumerable<string> Validate()
     {
-        if (MinCalories is < 0)
+        if (MinCalories < 0)
             yield return DomainConstants.ValidationMessages.MinCaloriesNegative;
-        if (MaxCalories is < 0)
+        if (MaxCalories < 0)
             yield return DomainConstants.ValidationMessages.MaxCaloriesNegative;
         if (MinCalories != null && MaxCalories != null && MinCalories > MaxCalories)
             yield return DomainConstants.ValidationMessages.MinGreaterThanMax;
+        if(Quantity < 0)
+            yield return DomainConstants.ValidationMessages.NegativeQuantity;
     }
 
     public bool Matches(Popsicle popsicle)
     {
         if (TypeContains != null &&
-            !popsicle.Type.Contains(TypeContains, StringComparison.OrdinalIgnoreCase))
+            !TypeContains.Contains(popsicle.Type, StringComparison.OrdinalIgnoreCase))
             return false;
 
         if (FlavorContains != null &&
-            !popsicle.Flavor.Contains(FlavorContains, StringComparison.OrdinalIgnoreCase))
+            !FlavorContains.Contains(popsicle.Flavor, StringComparison.OrdinalIgnoreCase))
             return false;
 
         if (IsSeasonal != null && popsicle.IsSeasonal != IsSeasonal.Value)
@@ -46,6 +50,9 @@ public class PopsicleFilter
             return false;
 
         if (MaxCalories != null && popsicle.Calories > MaxCalories.Value)
+            return false;
+
+        if(Quantity != null && popsicle.Quantity < Quantity.Value)
             return false;
 
         return true;

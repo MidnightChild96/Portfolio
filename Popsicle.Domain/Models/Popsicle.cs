@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using PopsicleFactoryAPI.Domain.Constants;
+using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 
 namespace PopsicleFactoryAPI.Domain.Models
@@ -8,12 +9,13 @@ namespace PopsicleFactoryAPI.Domain.Models
                           string name,
                           string flavor,
                           int calories,
+                          int quantity,
                           bool isSeasonal,
                           bool isDeleted = false,
                           float price = 0f)
     {
         [Key]
-        public Guid Id { get; private set; } = id;
+        public Guid Id { get; set; } = id;
         public string Type { get; set; } = ValidateRequired(type, nameof(type));
         public string Name { get; set; } = ValidateRequired(name, nameof(name));
         public string Flavor { get; set; } = ValidateRequired(flavor, nameof(flavor));
@@ -22,8 +24,13 @@ namespace PopsicleFactoryAPI.Domain.Models
         public bool IsDeleted { get; set; } = isDeleted;
         public float Price { get; set; } = ValidatePrice(price);
         public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public int Quantity { get; set; } = ValidateQuantity(quantity);
 
-        public Popsicle Replace(string type, string name, string flavor, int calories, bool isSeasonal, float price)
+
+        public Guid BrandId { get; set; }
+        public Brand? Brand { get; set; }
+
+        public Popsicle Replace(string type, string name, string flavor, int calories, bool isSeasonal, float price, DateTime createdDate, int quantity)
         {
             Type = ValidateRequired(type, nameof(type));
             Name = ValidateRequired(name, nameof(name));
@@ -31,6 +38,8 @@ namespace PopsicleFactoryAPI.Domain.Models
             Calories = ValidateCalories(calories);
             IsSeasonal = isSeasonal;
             Price = ValidatePrice(price);
+            CreatedDate = createdDate;
+            Quantity = quantity;
             return this;
         }
 
@@ -39,7 +48,9 @@ namespace PopsicleFactoryAPI.Domain.Models
                                string? flavor = null,
                                int? calories = null,
                                bool? isSeasonal = null,
-                               float? price = null)
+                               float? price = null,
+                               int? quantity = null,
+                               Guid? brandId = null)
         {
             if (type != null) Type = ValidateRequired(type, nameof(type));
             if (name != null) Name = ValidateRequired(name, nameof(name));
@@ -47,6 +58,8 @@ namespace PopsicleFactoryAPI.Domain.Models
             if (calories != null) Calories = ValidateCalories(calories.Value);
             if (isSeasonal != null) IsSeasonal = isSeasonal.Value;
             if (price != null) Price = ValidatePrice(price.Value);
+            if (quantity != null) Quantity = ValidateQuantity(quantity.Value);
+            if (brandId != null) BrandId = brandId.Value;
             return this;
         }
 
@@ -60,15 +73,22 @@ namespace PopsicleFactoryAPI.Domain.Models
         private static int ValidateCalories(int calories)
         {
             if (calories <= 0)
-                throw new ValidationException("Calories must be positive.");
+                throw new ValidationException(DomainConstants.ValidationMessages.PositiveCalories);
             return calories;
         }
 
         private static float ValidatePrice(float price)
         {
             if (price < 0)
-                throw new ValidationException("Price must be non-negative.");
+                throw new ValidationException(DomainConstants.ValidationMessages.PositivePrice);
             return (float)Math.Round(price, 2);
+        }
+
+        private static int ValidateQuantity(int quantity)
+        {
+            if (quantity < 0)
+                throw new ValidationException(DomainConstants.ValidationMessages.PositiveQuantity);
+            return quantity;
         }
     }
 }

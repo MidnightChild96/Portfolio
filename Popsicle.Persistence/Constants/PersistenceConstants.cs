@@ -10,6 +10,7 @@ public static class PersistenceConstants
 
     public static class Tables
     {
-        public const string Popsicles = "Popsicles";
+        public const string Popsicle = "Popsicle";
+        public const string Brand = "Brand";
     }
 }

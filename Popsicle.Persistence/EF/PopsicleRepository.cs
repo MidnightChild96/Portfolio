@@ -5,9 +5,9 @@ using PopsicleFactoryAPI.Domain.Repository;
 
 namespace PopsicleFactoryAPI.Persistence.EF;
 
-public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleRepository
+public class PopsicleRepository(PopsicleFactoryAPIDbContext db) : IPopsicleRepository
 {
-    private readonly PopsicleFactoryDbContext _db = db;
+    private readonly PopsicleFactoryAPIDbContext _db = db;
 
     public async Task<Popsicle?> GetByIdAsync(Guid id, bool showDeleted = false, CancellationToken ct = default)
     {
@@ -16,18 +16,7 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
         if (!showDeleted)
             query = query.Where(pops => !pops.IsDeleted);
 
-        var test = query.ToList();
         return await query.FirstOrDefaultAsync(pops => pops.Id.Equals(id), ct);
-    }
-
-    public async Task<Popsicle?> GetByTypeAsync(string type, bool showDeleted = false, CancellationToken ct = default)
-    {
-        var query = _db.Popsicles.AsQueryable();
-
-        if (!showDeleted)
-            query = query.Where(pops => !pops.IsDeleted);
-
-        return await query.FirstOrDefaultAsync(pops => pops.Type.Equals(type, StringComparison.InvariantCultureIgnoreCase), ct);
     }
 
     public async Task<IList<Popsicle>> SearchAsync(
@@ -55,7 +44,7 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
     }
 
     public async Task<(IList<Popsicle> Items, int TotalCount)> SearchPagedAsync(
-        PopsicleFilter filter, int pageNumber, int pageSize, bool showDeleted = false, CancellationToken ct = default)
+        PopsicleFilter filter, int pageNumber, int pageSize, CancellationToken ct = default)
     {
         var query = _db.Popsicles.AsQueryable();
 
@@ -71,7 +60,9 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
                 query = query.Where(pops => pops.Calories >= filter.MinCalories);
             if (filter.MaxCalories != null)
                 query = query.Where(pops => pops.Calories <= filter.MaxCalories);
-            if (!showDeleted)
+            if (filter.Quantity != null)
+                query = query.Where(pops => pops.Quantity >= filter.Quantity);
+            if (!filter.IncludeDeleted)
                 query = query.Where(pops => !pops.IsDeleted);
         }
 
@@ -110,7 +101,9 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
             replacement.Flavor,
             replacement.Calories,
             replacement.IsSeasonal,
-            replacement.Price);
+            replacement.Price,
+            replacement.CreatedDate,
+            replacement.Quantity);
        
         await _db.SaveChangesAsync(ct);
 
@@ -120,7 +113,7 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
     public async Task<Popsicle?> UpdateAsync(Guid id, Action<Popsicle> mutator, CancellationToken ct = default)
     {
         var popsicle = await _db.Popsicles.FirstOrDefaultAsync(pops => pops.Id == id, ct);
-        if (popsicle is null) return null;
+        if (popsicle == null) return null;
 
         mutator(popsicle);
         await _db.SaveChangesAsync(ct);
@@ -143,7 +136,6 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
     public async Task<bool> HardDeleteAsync(Guid id, CancellationToken ct = default)
     {
         var popsicle = await _db.Popsicles
-                            .IgnoreQueryFilters()
                             .FirstOrDefaultAsync(pops => pops.Id == id, ct);
 
         if (popsicle == null) return false;
@@ -220,7 +212,7 @@ public class PopsicleRepository(PopsicleFactoryDbContext db) : IPopsicleReposito
     {
         var idList = ids.Distinct().ToList();
 
-        var popsicles = await _db.Popsicles.IgnoreQueryFilters()
+        var popsicles = await _db.Popsicles
             .Where(pops => idList.Contains(pops.Id))
             .ToListAsync(ct);
 

@@ -19,7 +19,7 @@ builder.Services.AddCors(o => o.AddPolicy(ApiConstants.Cors.AllowEverythingPolic
     .AllowAnyHeader()
     .AllowAnyMethod()));
 
-builder.Services.AddDbContext<PopsicleFactoryDbContext>();
+builder.Services.AddDbContext<PopsicleFactoryAPIDbContext>();
 
 builder.Services.AddMiniProfiler(options =>
 {
@@ -29,6 +29,10 @@ builder.Services.AddMiniProfiler(options =>
 builder.Services.AddScoped<IPopsicleRepository, PopsicleRepository>();
 builder.Services.AddScoped<IPopsicleFactory, PopsicleFactory>();
 builder.Services.AddScoped<IPopsicleAppService, PopsicleAppService>();
+
+builder.Services.AddScoped<IBrandRepository, BrandRepository>();
+builder.Services.AddScoped<IBrandFactory, BrandFactory>();
+builder.Services.AddScoped<IBrandAppService, BrandAppService>();
 
 builder.Services.AddApiVersioning(options =>
 {
@@ -40,7 +44,7 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<PopsicleFactoryDbContext>();
+    var db = scope.ServiceProvider.GetRequiredService<PopsicleFactoryAPIDbContext>();
     db.Database.EnsureDeleted();
     db.Database.EnsureCreated();
 }
@@ -52,9 +56,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseRouting();
-
 app.UseMiddleware<ErrorHandlingMiddleware>();
-
 app.UseMiniProfiler();
 app.UseHttpsRedirection();
 app.UseCors(ApiConstants.Cors.AllowEverythingPolicy);

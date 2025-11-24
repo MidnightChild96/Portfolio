@@ -6,12 +6,11 @@ namespace PopsicleFactoryAPI.Domain.Repository;
 public interface IPopsicleRepository
 {
     Task<Popsicle?> GetByIdAsync(Guid id, bool showDeleted, CancellationToken ct = default);
-    Task<Popsicle?> GetByTypeAsync(string type, bool showDeleted, CancellationToken ct = default);
 
     Task<IList<Popsicle>> SearchAsync(
         string? type, string? flavor, bool? isSeasonal, bool showDeleted, CancellationToken ct = default);
     Task<(IList<Popsicle> Items, int TotalCount)> SearchPagedAsync(
-        PopsicleFilter filter, int pageNumber, int pageSize, bool showDeleted, CancellationToken ct = default);
+        PopsicleFilter filter, int pageNumber, int pageSize, CancellationToken ct = default);
 
     Task<Popsicle> AddAsync(Popsicle popsicle, CancellationToken ct = default);
     Task<Popsicle?> ReplaceAsync(Guid id, Popsicle replacement, CancellationToken ct = default);
